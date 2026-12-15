@@ -8,10 +8,15 @@
 - Work on one approved task only. Do not silently implement later
   phases, add services, or expand scope. Report contradictions before
   changing a product requirement.
+- Use the `main` branch only. Do not create secondary branches or pull
+  requests.
 - Product owner approves visual and runtime acceptance. Technical review
   and PO approval are separate from implementation. No auto-commit,
   push, publish, history rewrite or destructive cleanup unless
   explicitly requested.
+- Commit or push only after Technical Review and Product Owner
+  Acceptance, and only when explicitly requested. Never force-push or
+  rewrite repository history.
 
 ## Product and platform guardrails
 

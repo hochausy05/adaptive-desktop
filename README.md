@@ -1,6 +1,6 @@
 # Adaptive Minimal Desktop
 
-**Technical baseline v1.2 \| 2026-12-15 \| READY FOR ENV-01**
+**Technical baseline v1.2 \| 2026-12-15 \| ENV-01 ACCEPTED \| READY FOR POC-01A**
 
 Working title only. This is a documentation starter kit for a personal
 Windows 11 native Rust desktop companion, not a compiled application.
@@ -16,25 +16,30 @@ acceptance and commits.
 2.  Read `docs/09-PERSONALIZATION.md` for independent Dock/Island
     customization and `docs/10-POC-TECHNICAL-GATES.md` for the new risk
     controls.
-3.  Follow `docs/06-ENVIRONMENT.md` on the actual Windows 11 machine.
-4.  Extract this folder into a new project directory (suggested:
-    `D:\AdaptiveDesktop`) or copy it into an empty repository. Do not
-    place it inside an unrelated repo.
-5.  Open the directory in Codex. Run `tasks/ENV-01.md` only. Do not
-    start POCs before ENV-01 is reviewed and accepted.
-6.  After ENV-01, execute POC tasks in dependency order. Do not
-    implement the production UI before the renderer, input, display,
-    audio, notification, and windowing gates are understood.
+3.  Review `docs/ENV-01-REPORT.md`. ENV-01 is accepted; consult
+    `docs/06-ENVIRONMENT.md` for the recorded host and toolchain details.
+4.  The project is ready for POC-01A. Read `tasks/POC-01A.md` and run
+    only that task when it is authorized; keep its technical and manual
+    acceptance gates in scope.
+5.  After POC-01A, continue with the remaining POC tasks in roadmap
+    dependency order. Do not implement the production UI before the
+    renderer, input, display, audio, notification, and windowing gates
+    are understood.
+6.  Use `docs/11-BATCH-PLAN.md` to see how roadmap tasks are grouped
+    into delivery batches. The plan preserves the task dependencies and
+    acceptance gates in `docs/04-ROADMAP.md`.
 
 ## Product summary
 
-The desktop companion has four visual components: - **Control Orb:** one
-circular gear at the top-left of the top-surface host; opens
-Personalization Hub. - **Dynamic Island:** one top-center activity
-capsule for media, OS-exposed notifications and transient system
-feedback. - **System Hub:** one top-right status/control cluster for
-date/time, network, battery and audio. - **Floating Dock:** one
-bottom-centered Dock on each eligible monitor.
+The desktop companion has four visual components:
+
+- **Control Orb:** one circular gear at the top-left of the top-surface
+  host; opens Personalization Hub.
+- **Dynamic Island:** one top-center activity capsule for media,
+  OS-exposed notifications and transient system feedback.
+- **System Hub:** one top-right status/control cluster for date/time,
+  network, battery and audio.
+- **Floating Dock:** one bottom-centered Dock on each eligible monitor.
 
 The HD monitor is Windows primary and is mainly used for games. The 2K
 monitor is mainly used for programming and video. Control Orb, Island
@@ -93,6 +98,8 @@ are centered at their legal size instead of being forced to resize.
 | docs/08-SOURCES.md             | Official technical references                           |
 | docs/09-PERSONALIZATION.md     | Independent component customization contract            |
 | docs/10-POC-TECHNICAL-GATES.md | Detailed five-risk mitigation and POC requirements      |
+| docs/11-BATCH-PLAN.md          | Batch grouping, dependencies and acceptance gates       |
+| docs/ENV-01-REPORT.md          | Accepted Windows environment and hardware verification  |
 | tasks/ENV-01.md                | First Codex task                                        |
 | tasks/POC-01A.md               | Renderer, overlay, hit-test and harness POC             |
 | tasks/POC-01B.md               | Dual-monitor and fullscreen POC                         |
@@ -100,6 +107,7 @@ are centered at their legal size instead of being forced to resize.
 | tasks/POC-02B.md               | Media and notification identity POC                     |
 | tasks/POC-WINDOW-01.md         | Window settling and geometry POC                        |
 | CHANGELOG.md                   | Document and project changes                            |
+| MANIFEST-SHA256.md             | SHA-256 checksums for Markdown files                    |
 
 ## Quick start for the product owner (Vietnamese)
 
@@ -125,5 +133,7 @@ triển.
   giảm chất lượng.
 - TFT vẫn là thử nghiệm tùy chọn, mặc định tắt và không được phép vượt
   qua chính sách của Riot.
-- Bắt đầu bằng `tasks/ENV-01.md`. Chưa có code, POC hay benchmark
-  Windows nào được thực hiện chỉ bằng việc tạo bộ tài liệu này.
+- ENV-01 đã được nghiệm thu; báo cáo môi trường nằm tại
+  `docs/ENV-01-REPORT.md`. Bước tiếp theo là POC-01A theo roadmap.
+- Chưa có POC hay benchmark Windows nào được thực hiện; không bắt đầu
+  POC tiếp theo khi chưa được giao task đó.

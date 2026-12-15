@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-15 - BATCH-00B Development Workflow Standardization
+
+- Standardized repository workflow in `AGENTS.md`: use `main` only, no
+  secondary branches or pull requests, and no commit/push until both
+  Technical Review and Product Owner Acceptance; force-push and history
+  rewrite are prohibited.
+- Added `docs/11-BATCH-PLAN.md` to group existing roadmap tasks without
+  changing product requirements or technical architecture.
+- Linked the batch plan from README and the roadmap; regenerated the
+  Markdown SHA-256 manifest.
+
+## 2026-12-15 - DOCUMENTATION-CLEANUP-01
+
+- Updated README to record ENV-01 acceptance and readiness for POC-01A,
+  and repaired inline component-list formatting.
+- Reformatted POC-01A lists without changing their technical requirements.
+- Regenerated the Markdown SHA-256 manifest, including the ENV-01 report
+  and documenting that the manifest excludes itself.
+
 ## 2026-12-15 - ENV-01 accepted
 
 - Recorded the PO's final confirmation: AOC 24G50Z Full HD primary and

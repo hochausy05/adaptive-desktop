@@ -17,9 +17,13 @@ UI. Do not implement full Dock/Island/Hub or modify shell settings.
 
 ## Renderer variants
 
-Test where supported by the chosen Slint version: - `winit-software` -
-`winit-skia-software` - `winit-skia` - `winit-femtovg` -
-`winit-femtovg-wgpu` only if supported and useful
+Test where supported by the chosen Slint version:
+
+- `winit-software`
+- `winit-skia-software`
+- `winit-skia`
+- `winit-femtovg`
+- `winit-femtovg-wgpu` only if supported and useful
 
 Record exact Slint version, Cargo features, backend, renderer and build
 profile. Do not add every renderer to the eventual production build
@@ -27,10 +31,12 @@ unless justified.
 
 ## Window topologies
 
-A. Five overlay HWNDs: Dock HD, Dock 2K, Control Orb, Island and Hub. B.
-Three overlay HWNDs: Dock HD, Dock 2K and one Top Overlay Host rendering
-Orb/Island/Hub. For each, test Settings open on demand. Report HWND
-count and process-tree memory.
+1. Five overlay HWNDs: Dock HD, Dock 2K, Control Orb, Island and Hub.
+2. Three overlay HWNDs: Dock HD, Dock 2K and one Top Overlay Host
+   rendering Orb/Island/Hub.
+
+For each, test Settings open on demand. Report HWND count and
+process-tree memory.
 
 ## Required scenarios
 
@@ -67,7 +73,11 @@ count and process-tree memory.
 
 ## Minimal harness
 
-Implement debug flags:
+Implement these debug flags:
+
+- `--demo=<state>`
+- `--capture-once`
+- `--report-dir=<path>`
 
 ``` powershell
 AdaptiveDesktop.exe --demo=idle
@@ -100,11 +110,15 @@ resource metrics. Do not build pixel diff.
 
 ## Manual PO tests
 
-Ask PO to test and record: - Focus not stolen when clicking
-Orb/Island/Hub. - Transparent areas pass clicks to underlying apps. -
-Dock hover is smooth and not clipped. - Z-order with a borderless
-game. - Monitor unplug/replug and actual HD/2K handoff. Do not mark
-these PASS from screenshots alone.
+Ask PO to test and record:
+
+- Focus is not stolen when clicking Orb/Island/Hub.
+- Transparent areas pass clicks to underlying apps.
+- Dock hover is smooth and not clipped.
+- Z-order with a borderless game.
+- Monitor unplug/replug and actual HD/2K handoff.
+
+Do not mark these PASS from screenshots alone.
 
 ## Deliverable
 

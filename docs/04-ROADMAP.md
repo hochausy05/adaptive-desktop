@@ -5,6 +5,13 @@ evidence, technical review and PO approval before the next dependent
 task. POC results may change implementation details through an accepted
 ADR; they do not silently change product scope.
 
+## Batch grouping
+
+The task-to-batch grouping, batch dependencies, scope and acceptance
+gates are documented in [`docs/11-BATCH-PLAN.md`](11-BATCH-PLAN.md).
+That plan groups the existing roadmap tasks; this roadmap remains the
+source of truth for task-level dependencies and exit criteria.
+
 | Task          | Dependencies                                           | Scope                                                                                                                        | Exit gate                                                                             |
 |---------------|--------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 | ENV-01        | none                                                   | Verify Windows/toolchain, Git, real display topology/DPI, audio endpoint identities, smoke build                             | Environment report; no product code or global changes                                 |
