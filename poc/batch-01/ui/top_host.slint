@@ -5,18 +5,30 @@ import { HubVisual } from "hub.slint";
 export component TopHostWindow inherits Window {
     in-out property <string> demo-state: "idle";
     in-out property <bool> hub-expanded: false;
+    callback settings-requested();
+    callback island-state-requested(string);
     title: "POC Grouped Top Host";
-    width: 1280px;
+    width: 1920px;
     height: 112px;
     background: #00000000;
 
-    OrbVisual { x: 12px; y: 12px; width: 40px; height: 40px; }
+    OrbVisual {
+        x: 12px; y: 12px; width: 40px; height: 40px;
+        settings-requested => { root.settings-requested(); }
+    }
     IslandVisual {
-        x: (parent.width - 340px) / 2;
+        x: (parent.width - (root.demo-state == "notification" ? 360px : root.demo-state == "idle" ? 76px : 320px)) / 2;
         y: 12px;
         width: demo-state == "notification" ? 360px : demo-state == "idle" ? 76px : 320px;
-        height: demo-state == "notification" || demo-state == "controls" ? 88px : 48px;
+        height: demo-state == "notification" || demo-state == "controls" ? 88px : demo-state == "idle" ? 28px : 48px;
         demo-state: root.demo-state;
+        state-requested(state) => {
+            root.demo-state = state;
+            root.island-state-requested(state);
+        }
     }
-    HubVisual { x: parent.width - 360px; y: 12px; width: 344px; height: 44px; expanded: root.hub-expanded; }
+    HubVisual {
+        x: parent.width - 360px; y: 12px; width: 344px; height: 44px; expanded: root.hub-expanded;
+        expanded-requested(expanded) => { root.hub-expanded = expanded; }
+    }
 }

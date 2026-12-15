@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-15 - POC-01A-REVIEW-FIX (Technical Review Pending)
+
+- Corrected native interaction regions, same-thread subclass callback
+  lifetime/reentrancy, style transition probes, DPI-based geometry,
+  lazy Settings behavior, interactive Dock/Island/Hub scenes and renderer
+  selection reporting. No production UI or architecture choice was made.
+- Added a process-tree-aware resource sampler and changed runtime helpers
+  to dry-run by default, one selected scenario at a time, with unique
+  evidence paths. No GUI was launched by this review-fix.
+- Final source checks passed: format, strict Clippy, 22 unit tests and
+  default Release build. Software, Skia Software, Skia GPU and FemtoVG
+  source-current single-feature Release builds passed; copied executable
+  hashes match metadata under
+  `artifacts/batch-01/review-fix-binaries/20261215T055245Z/`.
+- Runtime renderer, click-through, focus, z-order, visuals, topology
+  comparison, resource benchmarks and manual desktop checks remain NOT
+  RUN. Preserved old evidence and kept POC-01B locked pending Technical
+  Review and Product Owner Acceptance.
+
 ## 2026-12-15 - POC-01A Evidence Completion (Technical Review Pending)
 
 - Audited fixed-drive space, Cargo caches, existing target and artifacts;

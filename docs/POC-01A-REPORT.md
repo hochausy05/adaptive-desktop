@@ -111,3 +111,56 @@ Required 5-minute per-renderer idle/hover/all runs, 5-minute grouped/separate to
 - Consider the 100 MB working-set results for Skia GPU and FemtoVG before any later runtime benchmark. No WGPU build was attempted; it remains optional.
 
 No production renderer, grouping, blur mode, custom platform adapter or architecture decision is selected. Technical Review and Product Owner Acceptance are still required; POC-01B must not start before both.
+
+## POC-01A-REVIEW-FIX — Technical correction and verification
+
+**Review-fix implementation status: IMPLEMENTED / TECHNICAL REVIEW PENDING.** The task continued this worktree on `main`, preserved every existing report, binary, screenshot, CSV and failed-build record, and did not start POC-01B. No GUI executable was launched during this review-fix. The old short renderer launches above remain historical evidence for the earlier source revision; none are treated as verification of this correction.
+
+### Disk and build audit
+
+At the review-fix disk check, fixed-volume free space was C: 7.56 GiB, D: 48.00 GiB and F: 1.30 GiB. The existing `poc/batch-01/target/` occupied 1.058 GiB at that checkpoint; the shared D: target occupied 4.208 GiB; Cargo registry 0.406 GiB; Cargo git cache was absent; existing `artifacts/batch-01/` was 0.052 GiB. After the final source-current matrix and its copied binaries, free space measured C: 7.55 GiB, D: 48.00 GiB and F: 0.12 GiB. F: was not used for compilation; no directory was cleaned or removed. Do not start another F: build while space remains this low.
+
+The review-fix builds used `D:\adaptive-desktop-batch-01-shared-target`, which had 48 GiB free at each matrix start and a 12 GiB per-build stop threshold. Cargo.lock SHA-256 is `42b0e0dfa279503560c3c61bc7bfe05742b97b013034827871220f39ad1c4c46`, matching the repository version; it was not changed. Cargo registry and existing build artifacts were preserved.
+
+### Final source checks and renderer matrix
+
+The final source was checked with these commands from `poc/batch-01`:
+
+```text
+cargo fmt --manifest-path Cargo.toml --all -- --check                       PASS
+cargo clippy --release --locked --manifest-path Cargo.toml --all-targets -- -D warnings  PASS
+cargo test --release --locked --manifest-path Cargo.toml                    PASS (22 passed, 0 failed)
+cargo build --release --locked --manifest-path Cargo.toml                   PASS (default FemtoVG)
+```
+
+The final sequential single-feature matrix also passed all four Release builds after the callback reentrancy and grouped-host geometry corrections. Exact copied executables and build metadata are under `artifacts/batch-01/review-fix-binaries/20261215T055245Z/`; logs are under `artifacts/batch-01/review-fix-build-logs/20261215T055245Z/`. Each executable's length and SHA-256 were checked against its new metadata:
+
+| Renderer | Cargo feature | Build seconds | Bytes | SHA-256 |
+|---|---|---:|---:|---|
+| Software | `renderer-software` | 3.87 | 10,565,632 | `8872bd3517e9c1ac360ea13bb483175805d1eb6dae5fbae0dfbc95e8c2ded744` |
+| Skia Software | `renderer-skia-software` | 4.31 | 13,842,432 | `a1bf28788eff2f5c1479daa3a0e8f35572479b37dbdeacf34e2c53534bbaf286` |
+| Skia GPU | `renderer-skia` | 4.62 | 19,322,880 | `bd9bcd9b2e85e961b25ff5283c0bb41f9ba09f9299fa8d5656db5b4e7eb13749` |
+| FemtoVG/OpenGL | `renderer-femtovg` | 3.96 | 10,172,416 | `2be0959d11a6d332a58d95fd48980fd1e8308a0a07ea9548af3f83e6510a388f` |
+
+These are build-only results. Actual renderer initialization, visual parity, API/driver use by the running process, captures, input and runtime fallback behavior were **NOT RUN**. `BackendSelector::select()` must succeed before the report's selection flag becomes true; the stable runtime renderer identity and GPU API remain `NOT AVAILABLE` rather than inferred from a feature name. WGPU remains optional and was not built.
+
+### Correction issue matrix
+
+| Review item | Source/build/unit status | Runtime or manual status |
+|---|---|---|
+| FIX-01 native interaction regions | GDI HRGN union shapes for Dock/icon overhang, Orb ellipse, Island states, Hub and grouped host; DPI and client/window offset conversion; ownership on `SetWindowRgn` success/failure; source compiled and geometry tests pass | `WM_NCHITTEST` now forwards to `DefSubclassProc`; no `HTTRANSPARENT` cross-process claim. Actual interactive-region clicks, transparent-region click-through and benign external-window test **NOT RUN**. |
+| FIX-02 subclass lifetime | Same-thread `SetWindowSubclass`/`DefSubclassProc`/checked `RemoveWindowSubclass`; callback state is retained until removal or HWND destruction, with controlled leak on failed removal; callback uses interior mutability and re-entry guard; compiled | Install/remove/destroy and real message-chain lifecycle **NOT RUN**. |
+| FIX-03 style transitions | Separate style repair and read-back; zero-return `SetWindowLongPtrW` checked with last error; `SetWindowPos` checked; opt-in `--probe-window-transitions` records pre-repair state and read-back across hide/show, resize and move while preserving existing bits; compiled | Probe was not invoked because it requires opening the overlay. Runtime persistence including Settings open/close **NOT RUN**. |
+| FIX-04 DPI/geometry | Slint Window logical size is the source of native geometry; expected sizes are checked and converted using `GetDpiForWindow`; the grouped host now spans the primary's 1920-DIP width so Orb, Island and Hub positions match the full monitor. Conversion, invalid geometry and all role dimensions have unit coverage | Actual monitor/window DPI and physical bounds **NOT RUN** in this revision. |
+| FIX-05 Settings | Orb opens one lazily created Settings HWND; close hides it and later activation reuses the component; Settings retains ordinary activation/style behavior and is centered on the primary display; grouped and separate source paths compiled | Open/close/reopen, foreground behavior and independent preview controls **NOT RUN**. |
+| FIX-06 representative UI | Eight icons, pointer-position model, smooth bounded size/transform animation, Island four-state cycle, Hub expansion and interactive mode; test mode alone uses synthetic motion. Interactive mode has no automatic timeout | Pointer hover, clipping, visual states and grouped/separate visual parity **NOT RUN**. |
+| FIX-07 renderer identity | No hard-coded initialization result; selection status is set only after explicit backend selection returns success. Runtime identity and GPU API are nullable/NOT AVAILABLE where public API is absent | All four renderer executables were deliberately not launched. |
+| FIX-08 resource sampler | Reworked to discover app-owned descendants each sample with PID plus creation-time identities, per-process CSV, aggregate CSV and summary; collects mapped private WS/private bytes/total WS/CPU/GPU/handles/HWNDs/process count and records missing counters as unavailable; PowerShell parser check passed | Sampler was not run. No new min/median/p95/max, ceiling result or resource-compliance claim is available. Frame/render timing remains NOT AVAILABLE. |
+| FIX-09 runtime scripts | Renderer, topology and soak launch scripts now select one configuration per invocation, default to dry-run, use unique evidence paths, hash-check the exact binary and check process wait completion; PowerShell syntax parser passed | No GUI launches or repeated launches in this task. |
+| FIX-10 automated tests | 22 pure Rust tests passed; coverage includes CLI validation, renderer mapping, topology, hover/safe envelope, region geometry/DPI/sizes, state cycle and JSON serialization | Process-tree sampler was not run; OS/desktop integration remains separate from unit tests. |
+
+### Preserved evidence and unresolved gates
+
+Previous artifacts and the earlier short resource measurements were not modified. Those short measurements remain provisional and the old reported Skia GPU/FemtoVG working-set ceiling exceedances remain investigation evidence; this task collected no new runtime resource data. No renderer or HWND topology is selected. Current runtime renderer verification, visual Dock evidence, grouped/separate comparison, style persistence, subclass lifecycle, foreground/focus, cross-process click-through, z-order over a borderless game, tint/blur appearance, resource benchmarks and 30-minute soak remain **NOT RUN** for the corrected source. Manual hover smoothness, monitor unplug/replug and perceived animation quality remain **NOT RUN**.
+
+The updated scripts expose an explicit `-Launch` switch for a Product Owner or reviewer to run one scenario at a time after review. A Software/idle/grouped dry run against the final run folder returned `DRY RUN; no process launched`, verified the executable hash and emitted adapter inventory only. Their default does not start a process. Technical Review and Product Owner Acceptance remain separate gates; POC-01B is not started.

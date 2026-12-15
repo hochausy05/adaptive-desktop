@@ -1,21 +1,14 @@
-param([Parameter(Mandatory=$true)][string]$Renderer='software',[string]$Topology='grouped',[int]$DurationSeconds=1800)
+﻿param([ValidateSet('software','skia-software','skia-gpu','femtovg')][string]$Renderer='software',[Parameter(Mandatory=$true)][string]$BinaryRunId,[ValidateSet('separate','grouped')][string]$Topology='grouped',[ValidateRange(1,1800)][int]$DurationSeconds=1800,[switch]$Launch)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$binaryDir=Join-Path $root "artifacts\batch-01\renderer-binaries\$Renderer"
-$exe=Join-Path $binaryDir 'adaptive-desktop-batch-01-poc.exe'
-$meta=Get-Content -Raw (Join-Path $binaryDir 'build-metadata.json')|ConvertFrom-Json
+$exe=Join-Path $root "artifacts\batch-01\review-fix-binaries\$BinaryRunId\$Renderer\adaptive-desktop-batch-01-poc.exe"
+$metadata=Join-Path (Split-Path $exe) 'build-metadata.json'
+if(-not(Test-Path -LiteralPath $exe) -or -not(Test-Path -LiteralPath $metadata)){throw "No review-fix binary available for $Renderer"}
+$meta=Get-Content -Raw $metadata|ConvertFrom-Json
 $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-if($hash -ne $meta.Sha256){throw 'Refusing to execute binary with a mismatched SHA-256.'}
-$gpu=@(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue|Select-Object Name,DriverVersion,VideoProcessor,AdapterRAM)
-$env:POC_GPU_ADAPTERS_JSON=ConvertTo-Json -InputObject $gpu -Compress
-$out=Join-Path $root "artifacts\batch-01\combined-soak\$Renderer\$Topology"
-New-Item -ItemType Directory -Force -Path $out|Out-Null
-$args=@('--demo=soak',"--renderer=$Renderer","--topology=$Topology",'--dock-animation=size','--capture-once',"--duration-seconds=$DurationSeconds","--report-dir=$out")
-$process=Start-Process -FilePath $exe -ArgumentList $args -PassThru -WorkingDirectory $root -RedirectStandardOutput (Join-Path $out 'stdout.txt') -RedirectStandardError (Join-Path $out 'stderr.txt')
-& (Join-Path $PSScriptRoot 'run-benchmarks.ps1') -ProcessId $process.Id -DurationSeconds $DurationSeconds -OutputPath (Join-Path $out 'performance.csv')
-try{$process.WaitForExit(60000)|Out-Null}catch{Stop-Process -Id $process.Id -ErrorAction SilentlyContinue}
-$process.Refresh()
-$report=if(Test-Path (Join-Path $out 'runtime-report.json')){Get-Content -Raw (Join-Path $out 'runtime-report.json')|ConvertFrom-Json}else{$null}
-$result=[pscustomobject]@{Renderer=$Renderer;Topology=$Topology;DurationSeconds=$DurationSeconds;ExitCode=$process.ExitCode;Executable=$exe;ExecutableSha256=$hash;SoakTransitions=$report.soak_transition_count;StyleMismatches=$report.soak_style_mismatch_count;ArtifactDirectory=$out}
-$result|ConvertTo-Json -Depth 5|Set-Content -Encoding utf8 (Join-Path $out 'soak-result.json')
-if($process.ExitCode -ne 0 -or $null -eq $report){exit 1}
+if($hash -ne $meta.Sha256){throw 'Refusing to launch binary whose SHA-256 differs from metadata.'}
+if(-not $Launch){Write-Output ([pscustomobject]@{Mode='DRY RUN; no process launched';Renderer=$Renderer;Topology=$Topology;Demo='soak';DurationSeconds=$DurationSeconds;Executable=$exe;Sha256=$hash});return}
+& (Join-Path $PSScriptRoot 'run-renderer-screening.ps1') -Renderer $Renderer -BinaryRunId $BinaryRunId -Topology $Topology -Demo 'soak' -Animation 'size' -DurationSeconds $DurationSeconds -Launch
+
+
+

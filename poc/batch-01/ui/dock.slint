@@ -35,6 +35,8 @@ export component DockVisual inherits Rectangle {
         animate y { duration: 140ms; easing: ease-in-out; }
         animate width { duration: 140ms; easing: ease-in-out; }
         animate height { duration: 140ms; easing: ease-in-out; }
+        animate transform-scale-x { duration: 140ms; easing: ease-in-out; }
+        animate transform-scale-y { duration: 140ms; easing: ease-in-out; }
 
         Text {
             text: "●"; color: #ffffff; font-size: 18px;
@@ -42,19 +44,6 @@ export component DockVisual inherits Rectangle {
         }
     }
 
-    Rectangle {
-        x: (root.demo-hover || input.has-hover) ? min(546px, max(0px, root.pointer-x * 1px - 47px)) : -500px;
-        y: 2px; width: 94px; height: 20px;
-        background: #090b0fdd; border-radius: 8px;
-        Text { text: "App preview"; color: white; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
-        visible: root.demo-hover || input.has-hover;
-    }
-
-    Text {
-        x: 0px; y: 98px; width: 640px; height: 18px;
-        text: "Thứ Hai · Kết nối tai nghe · Pin 80% · " + root.display-label;
-        color: #e5e7eb; font-size: 11px; horizontal-alignment: center; vertical-alignment: center;
-    }
 }
 
 export component DockWindow inherits Window {

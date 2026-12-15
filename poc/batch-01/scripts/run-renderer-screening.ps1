@@ -1,42 +1,49 @@
-param([int]$DurationSeconds=300,[string]$Topology='grouped',[switch]$IncludeTransform)
-$ErrorActionPreference='Continue'
+﻿param(
+    [ValidateSet('software','skia-software','skia-gpu','femtovg')][string]$Renderer='software',
+    [string]$BinaryRunId,
+    [ValidateSet('idle','dock-hover','all','interactive','settings','soak')][string]$Demo='idle',
+    [ValidateSet('separate','grouped')][string]$Topology='grouped',
+    [ValidateSet('size','transform')][string]$Animation='size',
+    [ValidateRange(0,1800)][int]$DurationSeconds=300,
+    [switch]$Launch
+)
+$ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$gpuAdapters=@(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object Name,DriverVersion,VideoProcessor,AdapterRAM)
-$env:POC_GPU_ADAPTERS_JSON=ConvertTo-Json -Compress -InputObject $gpuAdapters
-$results=[System.Collections.Generic.List[object]]::new()
-foreach($renderer in @('software','skia-software','skia-gpu','femtovg')){
-    $binaryDir=Join-Path $root "artifacts\batch-01\renderer-binaries\$renderer"
-    $exe=Join-Path $binaryDir 'adaptive-desktop-batch-01-poc.exe'
-    $metadataPath=Join-Path $binaryDir 'build-metadata.json'
-    if(-not(Test-Path $exe)){Write-Warning "$renderer has no built binary; skipping its runtime scenarios.";continue}
-    $meta=Get-Content -Raw $metadataPath | ConvertFrom-Json
-    $actualHash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-    if($actualHash -ne $meta.Sha256){throw "Hash mismatch for $exe; refusing to execute."}
-    $runFeature=$meta.CargoFeature
-    $runtimeRenderer=switch($renderer){'skia-gpu'{'skia'} default{$renderer}}
-    foreach($demo in @('idle','dock-hover','all')){
-        $animations=if($IncludeTransform){@('size','transform')}else{@('size')}
-        foreach($animation in $animations){
-            $scenario="${demo}-$animation"
-            $out=Join-Path $root "artifacts\batch-01\renderer-screening\$renderer\$scenario"
-            New-Item -ItemType Directory -Force -Path $out | Out-Null
-            $args=@("--demo=$demo","--renderer=$runtimeRenderer","--topology=$Topology","--dock-animation=$animation",'--capture-once',"--duration-seconds=$DurationSeconds","--report-dir=$out")
-            $clock=[Diagnostics.Stopwatch]::StartNew()
-            $process=Start-Process -FilePath $exe -ArgumentList $args -PassThru -WorkingDirectory $root -RedirectStandardOutput (Join-Path $out 'stdout.txt') -RedirectStandardError (Join-Path $out 'stderr.txt')
-            & (Join-Path $PSScriptRoot 'run-benchmarks.ps1') -ProcessId $process.Id -DurationSeconds $DurationSeconds -OutputPath (Join-Path $out 'performance.csv') -RuntimeReportPath (Join-Path $out 'runtime-report.json')
-            try { [void]$process.WaitForExit(60000) } catch { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue }
-            $process.Refresh()
-            $clock.Stop()
-            $exitCode=try{$process.ExitCode}catch{$null}
-            $report=if(Test-Path (Join-Path $out 'runtime-report.json')){Get-Content -Raw (Join-Path $out 'runtime-report.json')|ConvertFrom-Json}else{$null}
-            $runtimeMatch=($null -ne $report -and $report.renderer_requested -eq $runtimeRenderer -and $report.renderer_compiled -eq $runtimeRenderer -and $report.renderer_initialized_without_fallback -eq $true)
-            $completed=($null -ne $process -and $process.HasExited)
-            $status=if($runtimeMatch -and $completed -and $null -eq $exitCode){'RUNTIME_VERIFIED_EXIT_CODE_UNAVAILABLE'}elseif($runtimeMatch -and $completed -and $exitCode -eq 0){'PASS'}else{'FAIL_OR_INCOMPLETE'}
-            $results.Add([pscustomobject]@{Renderer=$renderer;CargoFeature=$runFeature;Demo=$demo;Animation=$animation;Topology=$Topology;DurationSeconds=$DurationSeconds;ObservedWallSeconds=[math]::Round($clock.Elapsed.TotalSeconds,2);ProcessExited=$completed;ExitCode=$exitCode;RuntimeRenderer=$report.renderer_compiled;RuntimeVerified=$runtimeMatch;Executable=$exe;ExecutableSha256=$actualHash;Status=$status;ArtifactDirectory=$out})
-            Write-Host "$renderer $scenario $status"
-        }
-    }
-}
-$resultPath=Join-Path $root 'poc\batch-01\renderer-screening-results.json'
-$results|ConvertTo-Json -Depth 7|Set-Content -Encoding utf8 $resultPath
-if($results.Where({$_.Status -notin @('PASS','RUNTIME_VERIFIED_EXIT_CODE_UNAVAILABLE')}).Count){exit 1}
+$rendererName=if($Renderer -eq 'skia-gpu'){'skia'}else{$Renderer}
+$binaryDir=Join-Path $root "artifacts\batch-01\review-fix-binaries\$BinaryRunId\$Renderer"
+$exe=Join-Path $binaryDir 'adaptive-desktop-batch-01-poc.exe'
+$metadataPath=Join-Path $binaryDir 'build-metadata.json'
+if(-not(Test-Path -LiteralPath $exe) -or -not(Test-Path -LiteralPath $metadataPath)){throw "No review-fix binary for $Renderer at $binaryDir"}
+$meta=Get-Content -Raw $metadataPath|ConvertFrom-Json
+$hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+if($hash -ne $meta.Sha256){throw "SHA-256 mismatch; refusing to execute $exe"}
+$args=@("--demo=$Demo","--renderer=$rendererName","--topology=$Topology","--dock-animation=$Animation")
+if($DurationSeconds -gt 0){$args += "--duration-seconds=$DurationSeconds"}
+if($Demo -eq 'interactive' -and $DurationSeconds -ne 0){throw 'Interactive mode requires DurationSeconds=0.'}
+$gpu=@(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue|Select-Object Name,DriverVersion,VideoProcessor,AdapterRAM)
+$gpuJson=ConvertTo-Json -InputObject $gpu -Compress
+if(-not $Launch){Write-Output ([pscustomobject]@{Mode='DRY RUN; no process launched';Executable=$exe;Sha256=$hash;Arguments=$args;GpuAdapterInventory=$gpuJson});return}
+$runId=(Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+$out=Join-Path $root "artifacts\batch-01\review-fix\$runId\$Renderer\$Demo-$Topology-$Animation"
+if(Test-Path -LiteralPath $out){throw "Refusing to overwrite existing evidence: $out"}
+New-Item -ItemType Directory -Path $out|Out-Null
+$env:POC_GPU_ADAPTERS_JSON=$gpuJson
+$env:Path="$env:USERPROFILE\.cargo\bin;$env:Path"
+$args += @('--capture-once','--report-dir',$out)
+if($env:POC_PROBE_TRANSITIONS -eq '1'){$args += '--probe-window-transitions'}
+$process=Start-Process -FilePath $exe -ArgumentList $args -PassThru -WorkingDirectory $root -RedirectStandardOutput (Join-Path $out 'stdout.txt') -RedirectStandardError (Join-Path $out 'stderr.txt')
+$samplerDuration=if($DurationSeconds -gt 0){$DurationSeconds}else{300}
+$sampler=Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'run-benchmarks.ps1'),'-ProcessId',$process.Id,'-DurationSeconds',$samplerDuration,'-OutputPath',(Join-Path $out 'performance.csv'),'-ProcessOutputPath',(Join-Path $out 'performance-processes.csv'),'-SummaryPath',(Join-Path $out 'performance-summary.json')) -PassThru -WorkingDirectory $root -RedirectStandardOutput (Join-Path $out 'sampler-stdout.txt') -RedirectStandardError (Join-Path $out 'sampler-stderr.txt')
+$timeout=if($DurationSeconds -gt 0){($DurationSeconds+120)*1000}else{[Timeout]::Infinite}
+$exited=if($timeout -eq [Timeout]::Infinite){$process.WaitForExit();$true}else{$process.WaitForExit($timeout)}
+$exitCode=if($exited){$process.ExitCode}else{$null}
+if($DurationSeconds -gt 0){[void]$sampler.WaitForExit(($DurationSeconds+120)*1000)}
+$samplerExited=$sampler.HasExited
+$samplerExit=if($samplerExited){$sampler.ExitCode}else{$null}
+$result=[pscustomobject]@{Renderer=$Renderer;Demo=$Demo;Topology=$Topology;Animation=$Animation;DurationSeconds=$DurationSeconds;WaitCompleted=$exited;ExitCode=$exitCode;SamplerExited=$samplerExited;SamplerExitCode=$samplerExit;Executable=$exe;Sha256=$hash;ArtifactDirectory=$out;Status=if($exited -and $exitCode -eq 0 -and $samplerExited -and $samplerExit -eq 0){'PROCESS PASS; runtime/manual acceptance still required'}elseif(-not $exited){'TIMEOUT; process left running for owner review'}else{'PROCESS OR SAMPLER FAILED'}}
+$result|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $out 'launch-result.json') -Encoding utf8
+$result
+if(-not $exited -or $exitCode -ne 0){exit 1}
+
+
+

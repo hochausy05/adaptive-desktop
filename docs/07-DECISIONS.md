@@ -41,6 +41,13 @@
 
 ## Open gates
 
+### POC-01A review-fix provisional findings (2026-12-15)
+
+- All four pinned Slint renderer feature configurations compile in Release with one shared D: target. This is build evidence only; no corrected-source GUI renderer was launched.
+- Native GDI regions now model visible surfaces and Dock icon overhang, and the subclass callback avoids mutable aliasing across the WndProc call. Runtime hit-testing, foreground preservation and cleanup still require Windows interaction tests.
+- The resource sampler now records process identities and separates per-process from aggregate rows, but no new sample has been collected. Earlier short Skia GPU/FemtoVG working-set exceedances remain unresolved evidence.
+- Keep renderer, grouped/separate HWND topology, blur and platform-adapter decisions open. No production choice follows from these source/build checks.
+
 | ID  | Question                                                                 | Gate                                                                    |
 |-----|--------------------------------------------------------------------------|-------------------------------------------------------------------------|
 | O01 | Actual HD/2K resolution, topology, DPI, refresh, OS build                | ENV-01                                                                  |

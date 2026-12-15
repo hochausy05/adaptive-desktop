@@ -7,6 +7,7 @@ pub struct Options {
     pub topology: String,
     pub capture_once: bool,
     pub blur_experiment: bool,
+    pub probe_window_transitions: bool,
     pub dock_animation: String,
     pub report_dir: PathBuf,
     pub duration_seconds: u64,
@@ -27,6 +28,7 @@ impl Options {
             topology: "grouped".into(),
             capture_once: false,
             blur_experiment: false,
+            probe_window_transitions: false,
             dock_animation: "size".into(),
             report_dir: PathBuf::from("reports"),
             duration_seconds: 0,
@@ -66,6 +68,7 @@ impl Options {
                 }
                 "--capture-once" => result.capture_once = true,
                 "--blur-experiment" => result.blur_experiment = true,
+                "--probe-window-transitions" => result.probe_window_transitions = true,
                 "--dock-animation" => {
                     result.dock_animation = inline
                         .or_else(|| args.next())
@@ -73,7 +76,7 @@ impl Options {
                 }
                 "--help" | "-h" => {
                     println!(
-                        "--demo <idle|media|notification|controls|dock-hover|all|settings|soak> --renderer <software|skia-software|skia|femtovg> --topology <separate|grouped> --dock-animation <size|transform> --capture-once --blur-experiment --report-dir <path> --duration-seconds <n>"
+                        "--demo <idle|media|notification|controls|dock-hover|all|interactive|settings|soak> --renderer <software|skia-software|skia|femtovg> --topology <separate|grouped> --dock-animation <size|transform> --capture-once --blur-experiment --probe-window-transitions --report-dir <path> --duration-seconds <n>"
                     );
                     std::process::exit(0)
                 }
@@ -90,6 +93,7 @@ impl Options {
             "gaming",
             "display-migration",
             "settings",
+            "interactive",
             "all",
             "soak",
             "dock",
@@ -110,6 +114,11 @@ impl Options {
         if !["size", "transform"].contains(&result.dock_animation.as_str()) {
             return Err(
                 format!("unsupported Dock animation mode: {}", result.dock_animation).into(),
+            );
+        }
+        if result.demo == "interactive" && result.duration_seconds != 0 {
+            return Err(
+                "interactive mode must not set a duration; it remains open until closed".into(),
             );
         }
         Ok(result)
@@ -154,5 +163,14 @@ mod tests {
         assert!(args(&["--topology=other"]).is_err());
         assert!(args(&["--duration-seconds=NaN"]).is_err());
         assert!(args(&["--renderer=missing"]).is_err());
+    }
+
+    #[test]
+    fn interactive_mode_has_no_automatic_timeout() {
+        let options = args(&["--demo=interactive", "--probe-window-transitions"]).unwrap();
+        assert_eq!(options.demo, "interactive");
+        assert_eq!(options.duration_seconds, 0);
+        assert!(options.probe_window_transitions);
+        assert!(args(&["--demo=interactive", "--duration-seconds=60"]).is_err());
     }
 }

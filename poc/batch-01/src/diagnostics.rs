@@ -1,5 +1,6 @@
 use crate::{
     cli::Options,
+    renderer::RendererSelection,
     windows::{HarnessWindows, MonitorSummary},
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -37,6 +38,7 @@ struct WindowReport {
 pub fn write_reports(
     dir: &Path,
     options: &Options,
+    renderer: &RendererSelection,
     windows: &HarnessWindows,
     monitors: &[MonitorSummary],
     capture: bool,
@@ -89,7 +91,7 @@ pub fn write_reports(
             previous_z_order_hwnd: native.and_then(|n| n.8),
             width_dip: size.width,
             height_dip: size.height,
-            renderer: env!("POC_RENDERER").into(),
+            renderer: renderer.compiled.clone(),
         });
         if capture && let Ok(image) = window.take_snapshot() {
             let path = dir.join(format!("{}-{i}.png", entry.role()));
@@ -111,17 +113,15 @@ pub fn write_reports(
         "topology": windows.topology(),
         "settings_created": windows.settings_created(),
         "settings_visible": settings_visible,
+        "settings_window": windows.settings_report(),
         "expected_hwnd_count": windows.settings_expected_count(),
         "actual_hwnd_count": windows.hwnd_count(),
         "process_id": std::process::id(),
-        "renderer_requested": options.renderer,
-        "renderer_compiled": env!("POC_RENDERER"),
-        "renderer_initialized_without_fallback": true,
-        "backend": "winit",
+        "renderer": renderer,
         "slint_version": env!("POC_SLINT_VERSION"),
         "cargo_feature": env!("POC_CARGO_FEATURES"),
-        "gpu_api": match env!("POC_RENDERER") { "software"=>"CPU software", "femtovg"=>"OpenGL (FemtoVG)", "skia"=>"Skia GPU; API details exposed only if backend reports them", "skia-software"=>"CPU software (Skia)", _=>"NOT AVAILABLE" },
-        "gpu_adapters": std::env::var("POC_GPU_ADAPTERS_JSON").ok().and_then(|s|serde_json::from_str::<serde_json::Value>(&s).ok()),
+        "gpu_api": "NOT AVAILABLE: this backend does not expose the runtime graphics API through a stable POC interface",
+        "gpu_adapter_inventory": std::env::var("POC_GPU_ADAPTERS_JSON").ok().and_then(|s|serde_json::from_str::<serde_json::Value>(&s).ok()),
         "monitors": monitors,
         "windows": rows,
         "dock_hover_model": {
@@ -131,6 +131,7 @@ pub fn write_reports(
             "neighbor_icon": crate::logic::dock_hover_frame(Some(44.0), 1),
         },
         "style_persistence_probes": windows.style_report(),
+        "native_regions": windows.region_report(),
         "soak_transition_count": soak_transitions,
         "soak_style_mismatch_count": soak_style_mismatches,
         "subclass": {"installed": subclass_installed, "failures": subclass_failures, "lifecycle": "same-thread RAII; removed before Slint component destruction"},

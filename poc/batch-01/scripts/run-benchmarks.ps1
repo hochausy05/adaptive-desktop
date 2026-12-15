@@ -1,153 +1,42 @@
-param(
-    [Parameter(Mandatory=$true)][int]$ProcessId,
-    [int]$DurationSeconds=300,
-    [string]$OutputPath='artifacts/batch-01/performance.csv',
-    [string]$RuntimeReportPath=''
-)
+﻿param([Parameter(Mandatory=$true)][int]$ProcessId,[Parameter(Mandatory=$true)][int]$DurationSeconds,[Parameter(Mandatory=$true)][string]$OutputPath,[string]$ProcessOutputPath='',[string]$SummaryPath='')
 $ErrorActionPreference='Stop'
-
-$processRows = Get-CimInstance Win32_Process
-$processManifest = @()
-$processIds = [System.Collections.Generic.HashSet[int]]::new()
-[void]$processIds.Add($ProcessId)
-$changed=$true
-while($changed){
-    $changed=$false
-    foreach($process in $processRows){
-        if($processIds.Contains([int]$process.ParentProcessId) -and -not $processIds.Contains([int]$process.ProcessId)){
-            [void]$processIds.Add([int]$process.ProcessId); $changed=$true
-        }
-    }
+$aggregatePath=[IO.Path]::GetFullPath($OutputPath)
+if(-not $ProcessOutputPath){$ProcessOutputPath=Join-Path ([IO.Path]::GetDirectoryName($aggregatePath)) 'performance-processes.csv'}
+$processCsv=[IO.Path]::GetFullPath($ProcessOutputPath)
+if(-not $SummaryPath){$SummaryPath=[IO.Path]::ChangeExtension($aggregatePath,'.summary.json')}
+$summaryPath=[IO.Path]::GetFullPath($SummaryPath)
+foreach($p in @($aggregatePath,$processCsv,$summaryPath)){if(Test-Path -LiteralPath $p){throw "Refusing to overwrite evidence: $p"}}
+$root=Get-CimInstance Win32_Process -Filter "ProcessId=$ProcessId" -ErrorAction Stop
+if(-not $root){throw "Root PID $ProcessId not found."}
+$rootCreated=([datetime]$root.CreationDate).ToUniversalTime()
+$identities=@{}
+$rootKey="$ProcessId|$($rootCreated.ToString('o'))"
+$identities[$rootKey]=[pscustomobject]@{ProcessId=$ProcessId;ParentProcessId=[int]$root.ParentProcessId;Name=$root.Name;ExecutablePath=$root.ExecutablePath;CommandLine=$root.CommandLine;CreationTimeUtc=$rootCreated.ToString('o')}
+$agg=[System.Collections.Generic.List[object]]::new();$perProcess=[System.Collections.Generic.List[object]]::new();$cpuPrev=@{}
+if(-not('PocWindowCounter' -as [type])){ $src='using System;using System.Runtime.InteropServices;public static class PocWindowCounter{private delegate bool E(IntPtr h,IntPtr l);[DllImport("user32.dll")]private static extern bool EnumWindows(E f,IntPtr l);[DllImport("user32.dll")]private static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);public static int Count(int[] ids){int n=0;EnumWindows((h,l)=>{uint p;GetWindowThreadProcessId(h,out p);if(Array.IndexOf(ids,(int)p)>=0)n++;return true;},IntPtr.Zero);return n;}}';Add-Type -TypeDefinition $src }
+$paths=@();try{$paths=@((Get-Counter -ListSet Process -ErrorAction Stop).Paths)}catch{}
+$templates=@{};foreach($counter in @('ID Process','Working Set - Private','Private Bytes')){$templates[$counter]=@($paths|Where-Object{$_ -match "\\Process\(\*\)\\$([regex]::Escape($counter))$"}|Select-Object -First 1)[0]}
+$gpuPaths=@();try{$gpuPaths=@((Get-Counter -ListSet 'GPU Process Memory' -ErrorAction Stop).PathsWithInstances)}catch{}
+$started=[DateTimeOffset]::UtcNow;$end=$started.AddSeconds($DurationSeconds);$lastSample=$started
+while([DateTimeOffset]::UtcNow -lt $end){
+  $stamp=[DateTimeOffset]::UtcNow;$cim=Get-CimInstance Win32_Process -ErrorAction SilentlyContinue;$byPid=@{};foreach($p in $cim){$byPid[[int]$p.ProcessId]=$p}
+  $live=@{};foreach($k in @($identities.Keys)){$i=$identities[$k];$p=$byPid[[int]$i.ProcessId];if($p -and ([datetime]$p.CreationDate).ToUniversalTime().ToString('o') -eq $i.CreationTimeUtc){$live[$k]=$i}}
+  $changed=$true;while($changed){$changed=$false;foreach($p in $cim){$pidNow=[int]$p.ProcessId;$created=([datetime]$p.CreationDate).ToUniversalTime();$key="$pidNow|$($created.ToString('o'))";if($live.ContainsKey($key)){continue};$parents=@($live.Values|Where-Object{$_.ProcessId -eq [int]$p.ParentProcessId});if(-not $parents.Count){continue};$parent=$parents|Sort-Object CreationTimeUtc -Descending|Select-Object -First 1;if($created -lt [datetime]$parent.CreationTimeUtc){continue};$id=[pscustomobject]@{ProcessId=$pidNow;ParentProcessId=[int]$p.ParentProcessId;Name=$p.Name;ExecutablePath=$p.ExecutablePath;CommandLine=$p.CommandLine;CreationTimeUtc=$created.ToString('o')};$identities[$key]=$id;$live[$key]=$id;$changed=$true}}
+  $items=[System.Collections.Generic.List[object]]::new();foreach($key in $live.Keys){$id=$live[$key];try{$proc=Get-Process -Id $id.ProcessId -ErrorAction Stop}catch{continue};if($proc.StartTime.ToUniversalTime().ToString('o') -ne $id.CreationTimeUtc){continue};$cpu=$null;if($null -ne $proc.CPU){if($cpuPrev.ContainsKey($key)){$cpu=[math]::Max(0,[double]$proc.CPU-$cpuPrev[$key])};$cpuPrev[$key]=[double]$proc.CPU};$items.Add([pscustomobject]@{Key=$key;Id=$id;Proc=$proc;CpuDelta=$cpu})}
+  $instanceByPid=@{};if($templates['ID Process']){try{$idPath=$templates['ID Process'] -replace '\(\*\)','(*)';foreach($s in (Get-Counter -Counter $idPath -MaxSamples 1 -ErrorAction Stop).CounterSamples){$instanceByPid[[int]$s.CookedValue]=$s.InstanceName}}catch{}}
+  $specific=[System.Collections.Generic.List[string]]::new();foreach($counter in @('Working Set - Private','Private Bytes')){if($templates[$counter]){foreach($item in $items){$instance=$instanceByPid[[int]$item.Id.ProcessId];if($instance){$specific.Add(($templates[$counter] -replace '\(\*\)',"($instance)"))}}}}
+  $values=@{};if($specific.Count){try{foreach($s in (Get-Counter -Counter $specific.ToArray() -MaxSamples 1 -ErrorAction Stop).CounterSamples){$match=[regex]::Match($s.Path,'\\Process\((?<instance>.*)\)\\');if(-not $match.Success){continue};$iid=$instanceByPid.GetEnumerator()|Where-Object{$_.Value -eq $match.Groups['instance'].Value}|Select-Object -First 1;if(-not $iid){continue};$metric=if($s.Path -match '\\Working Set - Private$'){'PrivateWorkingSet'}elseif($s.Path -match '\\Private Bytes$'){'PrivateBytes'}else{''};if($metric){$values["$($iid.Key)|$metric"]=[int64]$s.CookedValue}}}catch{}}
+  $gpu=@{};foreach($item in $items){$pidNow=[int]$item.Id.ProcessId;$gpu[$pidNow]=[pscustomobject]@{Dedicated=$null;Shared=$null};$matches=@($gpuPaths|Where-Object{$_ -match "\\GPU Process Memory\(pid_$pidNow(?:_|\))"});$selected=@($matches|Where-Object{$_ -match '\\Dedicated Usage$'}|Select-Object -First 1)+@($matches|Where-Object{$_ -match '\\Shared Usage$'}|Select-Object -First 1);if(@($selected|Where-Object{$_}).Count){try{foreach($s in (Get-Counter -Counter @($selected|Where-Object{$_}) -MaxSamples 1 -ErrorAction Stop).CounterSamples){if($s.Path -match '\\Dedicated Usage$'){$gpu[$pidNow].Dedicated=[int64]$s.CookedValue};if($s.Path -match '\\Shared Usage$'){$gpu[$pidNow].Shared=[int64]$s.CookedValue}}}catch{}}}
+  $elapsed=[math]::Max(.001,($stamp-$lastSample).TotalSeconds);$lastSample=$stamp;$pids=@($items|ForEach-Object{$_.Id.ProcessId});$privateWs=[int64]0;$privateBytes=[int64]0;$workingSet=[int64]0;$cpuTotal=0.0;$handles=[int64]0;$wsOk=($items.Count -gt 0);$cpuOk=($items.Count -gt 0);$gpuD=[int64]0;$gpuS=[int64]0;$gpuDOk=($items.Count -gt 0);$gpuSOk=($items.Count -gt 0)
+  foreach($item in $items){$id=$item.Id;$proc=$item.Proc;$ws=$values["$($item.Key)|PrivateWorkingSet"];$pb=$values["$($item.Key)|PrivateBytes"];$cpuPct=$null;if($null -ne $item.CpuDelta){$cpuPct=($item.CpuDelta/$elapsed/[Environment]::ProcessorCount)*100;$cpuTotal+=$cpuPct}else{$cpuOk=$false};if($null -ne $ws){$privateWs+=$ws}else{$wsOk=$false};if($null -ne $pb){$privateBytes+=$pb}else{$privateBytes += [int64]$proc.PrivateMemorySize64};$workingSet += [int64]$proc.WorkingSet64;$handles += [int64]$proc.HandleCount;$g=$gpu[[int]$id.ProcessId];if($null -ne $g.Dedicated){$gpuD += $g.Dedicated}else{$gpuDOk=$false};if($null -ne $g.Shared){$gpuS += $g.Shared}else{$gpuSOk=$false};$perProcess.Add([pscustomobject]@{TimestampUtc=$stamp.ToString('o');RootProcessId=$ProcessId;ProcessId=$id.ProcessId;ParentProcessId=$id.ParentProcessId;Name=$id.Name;ExecutablePath=$id.ExecutablePath;CommandLine=$id.CommandLine;CreationTimeUtc=$id.CreationTimeUtc;PrivateWorkingSetBytes=$ws;PrivateBytes=$pb;WorkingSetBytes=[int64]$proc.WorkingSet64;CpuPercent=$cpuPct;GpuDedicatedBytes=$g.Dedicated;GpuSharedBytes=$g.Shared;HandleCount=[int64]$proc.HandleCount})}
+  $agg.Add([pscustomobject]@{TimestampUtc=$stamp.ToString('o');RootProcessId=$ProcessId;ProcessIds=($pids -join ';');ProcessCount=$items.Count;PrivateWorkingSetBytes=if($wsOk){$privateWs}else{$null};PrivateBytes=if($items.Count){$privateBytes}else{$null};WorkingSetBytes=if($items.Count){$workingSet}else{$null};CpuPercent=if($cpuOk){$cpuTotal}else{$null};GpuDedicatedBytes=if($gpuDOk){$gpuD}else{$null};GpuSharedBytes=if($gpuSOk){$gpuS}else{$null};HandleCount=$handles;HwndCount=if($pids.Count){[PocWindowCounter]::Count([int[]]$pids)}else{0};FrameTimingMs=$null;PrivateWsComplete=$wsOk;CpuComplete=$cpuOk})
+  $wait=[math]::Max(0,[int](1000-([DateTimeOffset]::UtcNow-$stamp).TotalMilliseconds));if($wait){Start-Sleep -Milliseconds $wait}
 }
-$pidList=@($processIds)
-foreach($targetProcessId in $pidList){
-    $processInfo=$processRows | Where-Object {[int]$_.ProcessId -eq $targetProcessId} | Select-Object -First 1
-    if($processInfo){$processManifest+= [pscustomobject]@{ProcessId=$targetProcessId;ParentProcessId=[int]$processInfo.ParentProcessId;Name=$processInfo.Name;ExecutablePath=$processInfo.ExecutablePath;CommandLine=$processInfo.CommandLine}}
-}
+foreach($p in @($aggregatePath,$processCsv,$summaryPath)){$dir=[IO.Path]::GetDirectoryName($p);if($dir){New-Item -ItemType Directory -Force -Path $dir|Out-Null}}
+$agg|Export-Csv -NoTypeInformation -Encoding utf8 -LiteralPath $aggregatePath;$perProcess|Export-Csv -NoTypeInformation -Encoding utf8 -LiteralPath $processCsv
+function Stats($v){$a=@($v|Where-Object{$null -ne $_}|ForEach-Object{[double]$_}|Sort-Object);if(-not $a.Count){return @{available=$false;min=$null;median=$null;p95=$null;max=$null;samples=0}};$mid=[int][math]::Floor(($a.Count-1)/2);$p95=[math]::Max(0,[int][math]::Ceiling(.95*$a.Count)-1);return @{available=$true;min=$a[0];median=$a[$mid];p95=$a[$p95];max=$a[-1];samples=$a.Count}}
+$allWs=$agg.Count -gt 0 -and @($agg|Where-Object{-not $_.PrivateWsComplete}).Count -eq 0;$maxWs=if($allWs){($agg|Measure-Object PrivateWorkingSetBytes -Maximum).Maximum}else{$null};$status=if(-not $allWs){'INCONCLUSIVE: private working-set counter unavailable for one or more process-tree members'}elseif($maxWs -gt 100000000){'FAIL: hard ceiling exceeded'}else{'SAMPLED; technical and PO review still required'}
+$summary=[ordered]@{status=$status;root_process_id=$ProcessId;root_creation_time_utc=$rootCreated.ToString('o');sample_count=$agg.Count;requested_duration_seconds=$DurationSeconds;process_manifest=@($identities.Values);metrics=@{private_working_set_bytes=Stats ($agg|ForEach-Object PrivateWorkingSetBytes);private_bytes=Stats ($agg|ForEach-Object PrivateBytes);working_set_bytes=Stats ($agg|ForEach-Object WorkingSetBytes);cpu_percent=Stats ($agg|ForEach-Object CpuPercent);gpu_dedicated_bytes=Stats ($agg|ForEach-Object GpuDedicatedBytes);gpu_shared_bytes=Stats ($agg|ForEach-Object GpuSharedBytes);handle_count=Stats ($agg|ForEach-Object HandleCount);hwnd_count=Stats ($agg|ForEach-Object HwndCount);frame_render_timing=@{available=$false;status='NOT AVAILABLE: no stable Slint/Winit presentation timing callback'}};hard_ceiling_bytes=100000000;maximum_private_working_set_bytes=$maxWs;hard_ceiling_compliant=if($allWs){$maxWs -le 100000000}else{$null};gpu_status=if($gpuDOk -and $gpuSOk){'mapped for every process'}else{'NOT AVAILABLE: process-specific GPU counters absent for at least one process'};aggregate_csv=$aggregatePath;per_process_csv=$processCsv}
+[IO.File]::WriteAllText($summaryPath,($summary|ConvertTo-Json -Depth 10),[Text.UTF8Encoding]::new($false));$summary
 
-$counterNames=@{}
-try {
-    $counterPaths=(Get-Counter -ListSet Process -ErrorAction Stop).Paths
-    foreach($candidate in @('% Processor Time','Private Bytes','ID Process','Handle Count','Working Set - Private')){
-        $path=$counterPaths | Where-Object {$_ -like "*\$candidate"} | Select-Object -First 1
-        if($path){$counterNames[$candidate]=$path}
-    }
-} catch { $counterPaths=@() }
 
-$processInstances=@{}
-if($counterNames.ContainsKey('ID Process')){
-    try {
-        $idPath=$counterNames['ID Process'] -replace '\(\*\)','(*)'
-        foreach($sample in (Get-Counter -Counter $idPath -MaxSamples 1).CounterSamples){
-            $id=[int]$sample.CookedValue
-            if($processIds.Contains($id)){$processInstances[$sample.InstanceName]=$id}
-        }
-    } catch {}
-}
-
-$gpuCounterTemplates=@{}
-$gpuPaths=@{}
-try {
-    $gpuSet=Get-Counter -ListSet 'GPU Process Memory' -ErrorAction Stop
-    foreach($targetProcessId in $pidList){
-        $matching=@($gpuSet.PathsWithInstances | Where-Object {$_ -match "\(pid_$targetProcessId(?:_|\))"})
-        $gpuPaths[$targetProcessId]=@($matching | Where-Object {$_ -match '\\Dedicated Usage$'}) + @($matching | Where-Object {$_ -match '\\Shared Usage$'})
-    }
-} catch { foreach($targetProcessId in $pidList){$gpuPaths[$targetProcessId]=@()} }
-
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class PocWindowCounter {
-  private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
-  [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
-  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
-  public static int Count(int[] pids) { int count=0; EnumWindows((hwnd,lp)=>{ uint pid; GetWindowThreadProcessId(hwnd,out pid); if(Array.IndexOf(pids,(int)pid)>=0) count++; return true; },IntPtr.Zero); return count; }
-}
-'@
-
-$rows=[System.Collections.Generic.List[object]]::new()
-$start=Get-Date
-$end=$start.AddSeconds($DurationSeconds)
-$baselineProcesses=@(foreach($targetProcessId in $pidList){try{Get-Process -Id $targetProcessId -ErrorAction Stop}catch{}})
-$lastCpu=($baselineProcesses | Measure-Object -Property CPU -Sum).Sum
-if($null -eq $lastCpu){$lastCpu=0.0}
-$lastTime=Get-Date
-while((Get-Date) -lt $end){
-    $now=Get-Date
-    $pidsNow=@(foreach($targetProcessId in $pidList){try{Get-Process -Id $targetProcessId -ErrorAction Stop}catch{}})
-    if(-not $pidsNow.Count){break}
-    $cpuSeconds=($pidsNow | Measure-Object -Property CPU -Sum).Sum
-    if($null -eq $cpuSeconds){$cpuSeconds=0.0}
-    $elapsed=[math]::Max(0.001,($now-$lastTime).TotalSeconds)
-    $cpuPct=[math]::Max(0.0,(($cpuSeconds-$lastCpu)/$elapsed/[Environment]::ProcessorCount)*100.0)
-    $lastCpu=$cpuSeconds; $lastTime=$now
-    $metricValues=@{}
-    foreach($name in @('Private Bytes','Working Set - Private','Handle Count')){$metricValues[$name]=0L}
-    $specificPaths=[System.Collections.Generic.List[string]]::new()
-    foreach($instance in $processInstances.Keys){
-        foreach($counter in @('Private Bytes','Working Set - Private','Handle Count')){
-            if($counterNames.ContainsKey($counter)){
-                $specificPaths.Add(($counterNames[$counter] -replace '\(\*\)',"($instance)"))
-            }
-        }
-    }
-    $samplePaths=@($specificPaths.ToArray()) + @($gpuPaths.Values | ForEach-Object {$_})
-    $dedicatedGpu=$null; $sharedGpu=$null
-    if($samplePaths.Count){
-        try {
-            $counterSamples=(Get-Counter -Counter $samplePaths -MaxSamples 1).CounterSamples
-            $dedicated=0.0; $shared=0.0; $dedicatedSeen=$false; $sharedSeen=$false
-            foreach($sample in $counterSamples){
-                if($sample.Path -match '\\Private Bytes$'){$metricValues['Private Bytes'] += [int64]$sample.CookedValue}
-                elseif($sample.Path -match '\\Working Set - Private$'){$metricValues['Working Set - Private'] += [int64]$sample.CookedValue}
-                elseif($sample.Path -match '\\Handle Count$'){$metricValues['Handle Count'] += [int64]$sample.CookedValue}
-                elseif($sample.Path -match '\\GPU Process Memory\(pid_.*\\Dedicated Usage$'){$dedicated += $sample.CookedValue; $dedicatedSeen=$true}
-                elseif($sample.Path -match '\\GPU Process Memory\(pid_.*\\Shared Usage$'){$shared += $sample.CookedValue; $sharedSeen=$true}
-            }
-            if($dedicatedSeen){$dedicatedGpu=[int64]$dedicated}; if($sharedSeen){$sharedGpu=[int64]$shared}
-        } catch { }
-    }
-    $privateBytes=($pidsNow | Measure-Object -Property PrivateMemorySize64 -Sum).Sum
-    $rows.Add([pscustomobject]@{
-        Timestamp=$now.ToString('o'); RootProcessId=$ProcessId; ProcessIds=($pidList -join ';'); ProcessCount=$pidsNow.Count
-        PrivateWorkingSetBytes=if($metricValues['Working Set - Private'] -gt 0){$metricValues['Working Set - Private']}else{$null}
-        PrivateBytes=if($metricValues['Private Bytes'] -gt 0){$metricValues['Private Bytes']}else{$privateBytes}
-        PrivateWorkingSetCounterAvailable=($metricValues['Working Set - Private'] -gt 0); CpuPercent=$cpuPct
-        GpuDedicatedBytes=$dedicatedGpu; GpuSharedBytes=$sharedGpu; HandleCount=($pidsNow.Handles | Measure-Object -Sum | Select-Object -ExpandProperty Sum)
-        HwndCount=[PocWindowCounter]::Count([int[]]$pidList); FrameTimingMs=$null
-    })
-    $elapsedSeconds=($now-$start).TotalSeconds
-    if([int]$elapsedSeconds % 60 -eq 0){Write-Host ("sample {0}/{1}s; pids={2}; RAM private WS={3}" -f [int]$elapsedSeconds,$DurationSeconds,$pidsNow.Count,$metricValues['Working Set - Private'])}
-    Start-Sleep -Seconds 1
-}
-
-$resolvedOutput=[IO.Path]::GetFullPath($OutputPath)
-$outDir=[IO.Path]::GetDirectoryName($resolvedOutput)
-if($outDir){New-Item -ItemType Directory -Force -Path $outDir | Out-Null}
-$rows | Export-Csv -NoTypeInformation -Encoding utf8 -Path $resolvedOutput
-function Get-Stats($values){
-    $v=@($values | Where-Object {$null -ne $_} | ForEach-Object {[double]$_} | Sort-Object)
-    if(-not $v.Count){return [pscustomobject]@{Available=$false;Min=$null;Median=$null;P95=$null;Max=$null;Samples=0}}
-    $medianIndex=[int][math]::Floor(($v.Count-1)/2)
-    $p95Index=[math]::Max(0,[int][math]::Ceiling(0.95*$v.Count)-1)
-    $average=($v|Measure-Object -Average).Average
-    return [pscustomobject]@{Available=$true;Min=$v[0];Median=$v[$medianIndex];P95=$v[$p95Index];Max=$v[-1];Average=$average;Samples=$v.Count}
-}
-$summary=[ordered]@{
-    root_process_id=$ProcessId; process_ids=$pidList; process_manifest=$processManifest; process_count=(Get-Stats ($rows | ForEach-Object ProcessCount))
-    private_working_set_bytes=(Get-Stats ($rows | ForEach-Object PrivateWorkingSetBytes))
-    private_bytes=(Get-Stats ($rows | ForEach-Object PrivateBytes))
-    cpu_percent=(Get-Stats ($rows | ForEach-Object CpuPercent))
-    gpu_dedicated_bytes=(Get-Stats ($rows | ForEach-Object GpuDedicatedBytes))
-    gpu_shared_bytes=(Get-Stats ($rows | ForEach-Object GpuSharedBytes))
-    handle_count=(Get-Stats ($rows | ForEach-Object HandleCount))
-    hwnd_count=(Get-Stats ($rows | ForEach-Object HwndCount))
-    frame_render_timing=@{available=$false;reason='NOT AVAILABLE: stable Slint/Winit API has no presentation timing callback in this POC.'}
-    ram_hard_ceiling_bytes=100000000; ram_max_within_ceiling=if(($rows | Measure-Object -Property PrivateWorkingSetBytes -Maximum).Maximum -ne $null){($rows | Measure-Object -Property PrivateWorkingSetBytes -Maximum).Maximum -le 100000000}else{$null}
-    samples=$rows.Count; duration_seconds=if($rows.Count){($rows.Count-1)}else{0}; output_csv=$resolvedOutput
-    gpu_counter_status=if(($rows | Where-Object {$null -ne $_.GpuDedicatedBytes -or $null -ne $_.GpuSharedBytes}).Count){'available'}else{'NOT AVAILABLE: no per-app GPU Process Memory counters found for these PIDs'}
-}
-$summaryPath=[IO.Path]::ChangeExtension($resolvedOutput,'.summary.json')
-[IO.File]::WriteAllText($summaryPath,($summary|ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
-Write-Host "Wrote $($rows.Count) samples to $resolvedOutput"

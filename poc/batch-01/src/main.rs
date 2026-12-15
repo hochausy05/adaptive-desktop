@@ -1,6 +1,7 @@
 mod cli;
 mod diagnostics;
 mod logic;
+mod regions;
 mod renderer;
 mod windows;
 
@@ -8,7 +9,7 @@ slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let options = cli::Options::parse()?;
-    renderer::select(&options.renderer)?;
+    let renderer_selection = renderer::select(&options.renderer)?;
 
     let windows = std::rc::Rc::new(windows::HarnessWindows::create(&options)?);
     let report_options = options.clone();
@@ -19,14 +20,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let windows = windows.clone();
         let report_monitors = report_monitors.clone();
         let blur = options.blur_experiment;
+        let renderer_selection = renderer_selection.clone();
         move || {
             let monitors = windows.position_using_monitor_bounds();
-            windows.apply_styles_and_probe();
-            windows.install_subclasses();
+            if let Err(error) = windows.refresh_native_state() {
+                eprintln!("native overlay setup: {error}");
+            }
+            if report_options.probe_window_transitions
+                && let Err(error) = windows.probe_window_transitions()
+            {
+                eprintln!("window transition probe: {error}");
+            }
             windows.apply_dwm_backdrop_experiment(blur);
             let _ = diagnostics::write_reports(
                 &report_dir,
                 &report_options,
+                &renderer_selection,
                 &windows,
                 &monitors,
                 capture,
@@ -36,7 +45,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     let animation_timer = slint::Timer::default();
-    if options.demo == "dock-hover" || options.demo == "soak" {
+    if options.demo == "soak" {
         let windows = windows.clone();
         let mut tick = 0_u64;
         animation_timer.start(
@@ -61,9 +70,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     windows.show()?;
     slint::run_event_loop()?;
     drop(animation_timer);
+    windows.shutdown_subclasses();
     let _ = diagnostics::write_reports(
         &options.report_dir,
         &options,
+        &renderer_selection,
         &windows,
         &report_monitors.borrow(),
         options.capture_once,

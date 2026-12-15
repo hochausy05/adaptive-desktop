@@ -1,5 +1,5 @@
 export component OrbVisual inherits Rectangle {
-    in-out property <string> status-text: "Personalize";
+    callback settings-requested();
     background: area.has-hover ? #46536bdd : #252b37dd;
     border-radius: 20px;
     border-width: 1px;
@@ -13,14 +13,18 @@ export component OrbVisual inherits Rectangle {
         vertical-alignment: center;
     }
     area := TouchArea {
-        clicked => { root.status-text = "Orb clicked"; }
+        clicked => { root.settings-requested(); }
     }
 }
 
 export component OrbWindow inherits Window {
+    callback settings-requested();
     title: "POC Control Orb";
     width: 64px;
     height: 64px;
     background: #00000000;
-    OrbVisual { x: 12px; y: 12px; width: 40px; height: 40px; }
+    OrbVisual {
+        x: 12px; y: 12px; width: 40px; height: 40px;
+        settings-requested => { root.settings-requested(); }
+    }
 }

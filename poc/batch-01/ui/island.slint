@@ -1,5 +1,6 @@
 export component IslandVisual inherits Rectangle {
     in-out property <string> demo-state: "idle";
+    callback state-requested(string);
     background: #101216ee;
     border-radius: 24px;
     border-width: 1px;
@@ -14,11 +15,16 @@ export component IslandVisual inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    TouchArea { clicked => { root.demo-state = root.demo-state == "media" ? "controls" : "media"; } }
+    TouchArea {
+        clicked => {
+            root.state-requested(root.demo-state == "idle" ? "media" : root.demo-state == "media" ? "notification" : root.demo-state == "notification" ? "controls" : "idle");
+        }
+    }
 }
 
 export component IslandWindow inherits Window {
     in-out property <string> demo-state: "idle";
+    callback state-requested(string);
     title: "POC Dynamic Island";
     width: 392px;
     height: 112px;
@@ -29,5 +35,9 @@ export component IslandWindow inherits Window {
         width: root.demo-state == "notification" ? 360px : root.demo-state == "idle" ? 76px : 320px;
         height: root.demo-state == "notification" || root.demo-state == "controls" ? 88px : root.demo-state == "idle" ? 28px : 48px;
         demo-state: root.demo-state;
+        state-requested(state) => {
+            root.demo-state = state;
+            root.state-requested(state);
+        }
     }
 }

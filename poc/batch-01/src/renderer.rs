@@ -1,6 +1,18 @@
+use serde::Serialize;
 use std::error::Error;
 
-pub fn select(name: &str) -> Result<(), Box<dyn Error>> {
+#[derive(Clone, Debug, Serialize)]
+pub struct RendererSelection {
+    pub requested: String,
+    pub compiled: String,
+    pub cargo_feature: String,
+    pub backend: &'static str,
+    pub backend_selection_succeeded: bool,
+    pub runtime_renderer_identity: Option<String>,
+    pub runtime_renderer_identity_status: &'static str,
+}
+
+pub fn select(name: &str) -> Result<RendererSelection, Box<dyn Error>> {
     let compiled = env!("POC_RENDERER");
     if name != compiled {
         return Err(format!("requested renderer '{name}' is not compiled into this executable (compiled: '{compiled}'). Build the renderer matrix first.").into());
@@ -11,7 +23,15 @@ pub fn select(name: &str) -> Result<(), Box<dyn Error>> {
         .backend_name("winit".into())
         .renderer_name(renderer.into())
         .select()?;
-    Ok(())
+    Ok(RendererSelection {
+        requested: name.to_owned(),
+        compiled: compiled.to_owned(),
+        cargo_feature: env!("POC_CARGO_FEATURES").to_owned(),
+        backend: "winit",
+        backend_selection_succeeded: true,
+        runtime_renderer_identity: None,
+        runtime_renderer_identity_status: "NOT AVAILABLE: Slint 1.19.1 exposes no stable public runtime renderer identity API used by this POC",
+    })
 }
 
 #[cfg(test)]
