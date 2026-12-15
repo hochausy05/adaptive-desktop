@@ -1,0 +1,30 @@
+
+# Rust build artifacts
+/target/
+**/target/
+
+# Local diagnostics
+/artifacts/
+/staging/
+*.log
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.cer
+
+# Windows packages
+*.msix
+*.appx
+*.appxbundle
+*.appxupload
+
+# Windows and editor files
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/

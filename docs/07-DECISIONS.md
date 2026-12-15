@@ -1,0 +1,60 @@
+# Decisions and open issues v1.2
+
+## Accepted product decisions
+
+| ADR  | Decision                                                                                        | Rationale                                                         |
+|------|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
+| D001 | Native Rust Windows 11 companion, not shell replacement                                         | Reversible and resource-bounded                                   |
+| D002 | Four surfaces: Dock, Island, System Hub, Control Orb                                            | Separate navigation, activity, status and customization           |
+| D003 | Hard RAM ceiling 100 MB; optimization target 50 MB                                              | Bound resource use without sacrificing UI quality                 |
+| D004 | Common centered window geometry, initial 72% linear scale and approx. 16:9                      | Consistent workspace and safe area                                |
+| D005 | Launchers included; gameplay excluded; respect manual actions and fixed sizes                   | Avoid fighting third-party apps                                   |
+| D006 | Primary HD, secondary 2K; per-monitor Dock; one top group migrates together                     | No duplicate top UI                                               |
+| D007 | Quick audio switch is core; user’s laptop speakers and Bluetooth headset are separate endpoints | Frequent daily workflow                                           |
+| D008 | TFT optional and disabled; no health, advice, MetaTFT or game memory                            | Policy and accuracy uncertainty                                   |
+| D009 | Control Orb opens native Personalization Hub                                                    | Single customization entry point                                  |
+| D010 | Dock and Island appearance settings are independent                                             | User explicitly requested independent size/color/transparency     |
+| D011 | Slint is preferred UI candidate, not final until POC-01A                                        | Avoid hand-writing Settings UI while proving overlay requirements |
+| D012 | Prefer one top host HWND + two Dock HWNDs if hit-testing/focus pass                             | Reduce windows and keep top surfaces synchronized                 |
+| D013 | Compare five independent HWNDs against grouped host                                             | Measure RAM and reliability, not assumptions                      |
+| D014 | Tint fallback by default; blur optional after visual POC                                        | Avoid blurred transparent margins around Dock hover envelope      |
+| D015 | Minimal CLI demo/screenshot/JSON harness; no pixel diff in first POC                            | Useful evidence without building a test framework                 |
+| D016 | Sparse Package per-user identity is the notification experiment                                 | Keep app binary outside MSIX and avoid admin runtime              |
+| D017 | Audio switch isolates undocumented default-endpoint setter and reads back actual state          | Avoid false success and contain compatibility risk                |
+| D018 | Window manager uses settling/debounce and one-shot placement                                    | Avoid fighting Electron/CEF/launcher restore logic                |
+| D019 | CPU/GPU monitored but not arbitrarily hard-capped; RAM remains strict                           | Preserve visual quality while avoiding waste                      |
+
+## Implementation candidates requiring POC evidence
+
+- Slint version, features and renderer: choose after POC-01A.
+- Grouped versus separate overlay HWND topology: choose after POC-01A.
+- Winit HWND style/message integration: choose after POC-01A.
+- DWM blur versus tint: tint remains default unless POC proves clean
+  blur.
+- Audio default endpoint switching adapter: isolate and review; do not
+  assume undocumented COM is stable.
+- Sparse Package manifest/certificate/registration: verify on actual
+  Windows build.
+- Window settling/debounce timing: initial 150-300 ms proposal, tune
+  from actual launcher behavior.
+- Actual monitor resolutions/DPI/refresh and audio endpoint IDs: ENV-01.
+
+## Open gates
+
+| ID  | Question                                                                 | Gate                                                                    |
+|-----|--------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| O01 | Actual HD/2K resolution, topology, DPI, refresh, OS build                | ENV-01                                                                  |
+| O02 | Bluetooth Stereo endpoint ID, active-state behavior and switch read-back | POC-02A                                                                 |
+| O03 | Brave/Spotify GSMTC exposure and Windows notification identity/consent   | POC-02B                                                                 |
+| O04 | Slint renderer, memory, transparency, click-through, Winit message chain | POC-01A                                                                 |
+| O05 | Grouped top host versus separate HWNDs                                   | POC-01A                                                                 |
+| O06 | Borderless fullscreen detection, hotplug and migration                   | POC-01B                                                                 |
+| O07 | Window settling and fixed-size launcher behavior                         | POC-WINDOW-01                                                           |
+| O08 | Actual UI appearance, icon assets, colors and final product name         | UI-01 / PO                                                              |
+| O09 | Riot policy permission for TFT live data/capture                         | BLOCKED by default; no OCR/capture until permission is clearly verified |
+| O10 | Actual RAM, CPU, GPU memory, game frame-time impact and package behavior | OPT-01 / PACK-01                                                        |
+
+If a Must requirement is infeasible, present evidence and request PO
+approval for a fallback. Never bypass OS security or anti-cheat. New
+architecture decisions require status, date, alternatives, rationale,
+consequences, verification and approval.
