@@ -1,0 +1,25 @@
+export component HubVisual inherits Rectangle {
+    in-out property <string> sample-status: "Wi-Fi · 80% · Speakers";
+    in-out property <bool> expanded: false;
+    background: #252b37dd;
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: #6b728099;
+    Text {
+        text: root.expanded ? "Wi-Fi connected · Battery 80% · Speakers · 12:30" : "12:30   ·   " + root.sample-status;
+        color: #f3f4f6;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.expanded = !root.expanded; root.sample-status = "Audio · Bluetooth sample"; } }
+}
+
+export component HubWindow inherits Window {
+    in-out property <bool> expanded: false;
+    title: "POC System Hub";
+    width: 350px;
+    height: 72px;
+    background: #00000000;
+    HubVisual { x: 4px; y: 12px; width: 342px; height: 44px; expanded: root.expanded; }
+}

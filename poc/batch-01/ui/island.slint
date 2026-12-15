@@ -1,0 +1,33 @@
+export component IslandVisual inherits Rectangle {
+    in-out property <string> demo-state: "idle";
+    background: #101216ee;
+    border-radius: 24px;
+    border-width: 1px;
+    border-color: #535967aa;
+
+    Text {
+        text: root.demo-state == "media" ? "♫  Sample Artist · Sample Track" :
+              root.demo-state == "notification" ? "Thông báo · Kết nối tai nghe · Pin 80%" :
+              root.demo-state == "controls" ? "Wi-Fi · Âm thanh · Độ sáng" : "Adaptive Desktop";
+        color: #f8fafc;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.demo-state = root.demo-state == "media" ? "controls" : "media"; } }
+}
+
+export component IslandWindow inherits Window {
+    in-out property <string> demo-state: "idle";
+    title: "POC Dynamic Island";
+    width: 392px;
+    height: 112px;
+    background: #00000000;
+    IslandVisual {
+        x: (parent.width - self.width) / 2;
+        y: 12px;
+        width: root.demo-state == "notification" ? 360px : root.demo-state == "idle" ? 76px : 320px;
+        height: root.demo-state == "notification" || root.demo-state == "controls" ? 88px : root.demo-state == "idle" ? 28px : 48px;
+        demo-state: root.demo-state;
+    }
+}

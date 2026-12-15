@@ -1,0 +1,30 @@
+[
+    {
+        "Renderer":  "software",
+        "Feature":  "renderer-software",
+        "ExitCode":  0,
+        "BuildSeconds":  3.69,
+        "Status":  "PASS"
+    },
+    {
+        "Renderer":  "skia-software",
+        "Feature":  "renderer-skia-software",
+        "ExitCode":  0,
+        "BuildSeconds":  4.01,
+        "Status":  "PASS"
+    },
+    {
+        "Renderer":  "skia-gpu",
+        "Feature":  "renderer-skia",
+        "ExitCode":  0,
+        "BuildSeconds":  4.32,
+        "Status":  "PASS"
+    },
+    {
+        "Renderer":  "femtovg",
+        "Feature":  "renderer-femtovg",
+        "ExitCode":  0,
+        "BuildSeconds":  3.54,
+        "Status":  "PASS"
+    }
+]

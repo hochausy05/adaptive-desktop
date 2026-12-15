@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-15 - POC-01A Evidence Completion (Technical Review Pending)
+
+- Audited fixed-drive space, Cargo caches, existing target and artifacts;
+  preserved prior outputs and built sequentially with one shared target on
+  D:. All four pinned Slint 1.19.1 Release renderer configurations built;
+  copied binaries and per-renderer SHA-256/build metadata are preserved.
+- Added representative Dock distance/magnification logic and UI states,
+  explicit runtime renderer verification, same-thread RAII subclassing,
+  style/z-order probes, process/resource sampling scripts, and 11 focused
+  unit tests. No crate or application dependency was added.
+- Rebuilt the latest source with all four single-renderer Release feature
+  configurations after the final source fixes; all four builds passed.
+- 24 five-second grouped renderer starts produced runtime reports and PNGs.
+  They verified requested renderer startup, not full visual or benchmark
+  acceptance. Process exit status was unavailable. The user observed the
+  repeated visible launches; no further visible benchmark runs were made.
+- Short samples exceeded the private-working-set ceiling for Skia GPU and
+  FemtoVG. CPU sampling from these runs is invalid; process attribution,
+  longer benchmarks, topology comparison, soak, pointer/input/focus,
+  cross-process click-through, and manual checks remain incomplete.
+- Updated the POC report, POC README, and provisional decision log. Kept
+  status TECHNICAL REVIEW PENDING; no production renderer or architecture
+  was selected, and POC-01B was not started.
+
+## 2026-12-15 - BATCH-01 / POC-01A (Technical Review Pending)
+
+- Added the isolated Slint 1.19.1/Winit POC under `poc/batch-01`, with
+  grouped and separate top-surface windows, explicit renderer selection,
+  mock UI, monitor-based Dock placement, HWND/style diagnostics, optional
+  PNG snapshots and JSON runtime reports.
+- Software Release build, strict Clippy, zero-test Cargo test run and a
+  five-second grouped smoke launch passed. The smoke report recorded
+  three visible HWNDs and 96 DPI; screenshots and JSON are in
+  `artifacts/batch-01/smoke-software/`.
+- Skia Software, Skia GPU and FemtoVG Release builds were blocked by F:
+  drive exhaustion during the matrix. Five-minute screening and 30-minute
+  soak tests, subclass/hit-test/click-through, blur and resource/GPU
+  measurements remain NOT RUN. No production choices were made and
+  POC-01B was not started.
+- Added the POC report and provisional findings to the decisions log;
+  regenerated the Markdown SHA-256 manifest. No files were committed.
+
 ## 2026-12-15 - BATCH-00B Development Workflow Standardization
 
 - Standardized repository workflow in `AGENTS.md`: use `main` only, no

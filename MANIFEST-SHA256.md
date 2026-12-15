@@ -1,25 +1,25 @@
 # Markdown SHA-256 manifest
 
-Markdown files covered: 21. The manifest lists every Markdown file
-present in the repository except `MANIFEST-SHA256.md` itself. It does
-not hash itself, because changing the manifest would change its own hash
-and create a recursive checksum requirement.
+Markdown files covered: 23. The manifest lists every repository Markdown file except MANIFEST-SHA256.md itself.
+It does not hash itself, because changing the manifest would change its own hash and create a recursive checksum requirement.
 
 - `AGENTS.md` — SHA-256 `355079a2774f22b900ef35b951b6f77027056d83321f06a80e001f03608941a2`
-- `CHANGELOG.md` — SHA-256 `4d7d576097c9336e01e1746cd1f5b69bb476e64bde6777d9acc4bf0484f9f30e`
-- `README.md` — SHA-256 `c55aa94643f3e666e70a0b9d702c39af78322ce8a42e15e54a7192d3fed4cac2`
+- `CHANGELOG.md` — SHA-256 `50906b2071a3cd725ee8d59f246f0d316f57536c55987f613e567f4506773bdf`
 - `docs/01-PRD.md` — SHA-256 `424885068dbb2da79ce77b90416ab7423d15379ebf3b197a857318a3d372e321`
 - `docs/02-UI-UX.md` — SHA-256 `9516062350ad2c7472b6f063a6e08e1488d93e8379c0cde9455cbf12032886f0`
 - `docs/03-ARCHITECTURE.md` — SHA-256 `90be53360bac59cdefca8ebbc2cd77359770a87d4bcc0926699edfaeb4bbc754`
 - `docs/04-ROADMAP.md` — SHA-256 `4d8b9b915be1173123c5e505d4ed159eed687b77f3b8674dd6c7b55fe86132ff`
 - `docs/05-ACCEPTANCE.md` — SHA-256 `1a580e4079dee204f7b97db23a0d674d4a267313771d6f8826fda6ece2f932f6`
 - `docs/06-ENVIRONMENT.md` — SHA-256 `eb61e9b75d95d21916cd06dd9a73d13ae0eaadb925eac5637ae8a01c0248c418`
-- `docs/07-DECISIONS.md` — SHA-256 `6d994de740721ec3a50179178cd5e2c6452f7256e6ecaa8837abb2f7d7d1ee94`
+- `docs/07-DECISIONS.md` — SHA-256 `37e3ca6ffa4fd23fffde4f869af9c2a7e49bb0ce95157a066cc0ac9c99e10726`
 - `docs/08-SOURCES.md` — SHA-256 `69a8e63a53fb4ab4800d83493cb36f4bca59b8735d340d8f3e2859171038f460`
 - `docs/09-PERSONALIZATION.md` — SHA-256 `89865d004f297cad8ce9f3afe963bc5ceff92574c633cd82b1d19c595905e72d`
 - `docs/10-POC-TECHNICAL-GATES.md` — SHA-256 `a46f90fef1530e02bec4d5d7d35c2392d2627f6d311b4b7f2d91067ee69080b1`
 - `docs/11-BATCH-PLAN.md` — SHA-256 `04b3a91f9dd70e51ec1956b95a9b1c530631949cb99552d5f1da80a7531d02aa`
 - `docs/ENV-01-REPORT.md` — SHA-256 `7c6d065ab1a2670373feb66be934ee356b3aa21690cbc2423c32a538ab5c2e25`
+- `docs/POC-01A-REPORT.md` — SHA-256 `b89ace437c5007768040019905ddf9c306787b66f7c016dac7a7d5ef6a7226f7`
+- `poc/batch-01/README.md` — SHA-256 `0466c3dee99a5229c7da1be96a3cb2f10576aded7ffb2cb5f278935057712482`
+- `README.md` — SHA-256 `c55aa94643f3e666e70a0b9d702c39af78322ce8a42e15e54a7192d3fed4cac2`
 - `tasks/ENV-01.md` — SHA-256 `bd2042157d188d9c72a4036693185dde456d040e03c435824be5bb7393350b5c`
 - `tasks/POC-01A.md` — SHA-256 `b4745afda4d24ca852998563e32f703fbdf1bb15693b2d81c34416044b9d1756`
 - `tasks/POC-01B.md` — SHA-256 `00b9e62f88f65e7e011554896d7e853109a244b4e20c4ecf981a73eaaea14207`

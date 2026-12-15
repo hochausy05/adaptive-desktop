@@ -1,0 +1,34 @@
+[
+    {
+        "Renderer":  "software",
+        "Feature":  "renderer-software",
+        "ExitCode":  0,
+        "Executable":  "F:/Vibe/adaptive-desktop/target/poc/software/release/adaptive-desktop-batch-01-poc.exe",
+        "Exists":  true,
+        "Detail":  "Release build completed; 5-second grouped launch and capture exited 0."
+    },
+    {
+        "Renderer":  "skia-software",
+        "Feature":  "renderer-skia-software",
+        "ExitCode":  101,
+        "Executable":  "F:/Vibe/adaptive-desktop/target/poc/skia-software/release/adaptive-desktop-batch-01-poc.exe",
+        "Exists":  false,
+        "Detail":  "Build failed: insufficient disk space (OS error 112) compiling skia-bindings."
+    },
+    {
+        "Renderer":  "skia-gpu",
+        "Feature":  "renderer-skia",
+        "ExitCode":  101,
+        "Executable":  "F:/Vibe/adaptive-desktop/target/poc/skia-gpu/release/adaptive-desktop-batch-01-poc.exe",
+        "Exists":  false,
+        "Detail":  "Build could not create output directory: insufficient disk space (OS error 112)."
+    },
+    {
+        "Renderer":  "femtovg",
+        "Feature":  "renderer-femtovg",
+        "ExitCode":  101,
+        "Executable":  "F:/Vibe/adaptive-desktop/target/poc/femtovg/release/adaptive-desktop-batch-01-poc.exe",
+        "Exists":  false,
+        "Detail":  "Build could not create output directory: insufficient disk space (OS error 112); default-feature cargo check passed."
+    }
+]

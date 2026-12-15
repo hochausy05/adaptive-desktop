@@ -1,0 +1,54 @@
+﻿[
+    {
+        "Renderer":  "software",
+        "CargoFeature":  "renderer-software",
+        "Status":  "BUILT",
+        "ExitCode":  0,
+        "BuildSeconds":  43.29,
+        "TargetDirectory":  "D:\\adaptive-desktop-batch-01-shared-target",
+        "Executable":  "F:\\Vibe\\adaptive-desktop\\artifacts\\batch-01\\renderer-binaries\\software\\adaptive-desktop-batch-01-poc.exe",
+        "Sha256":  "3912a1fd5da6df4b868637dcd50404d3f9568c6bdeda5e62acbf83644b0cebba",
+        "Length":  10485760,
+        "FreeGBBefore":  49.48,
+        "Detail":  "Copied and SHA-256 verified."
+    },
+    {
+        "Renderer":  "skia-software",
+        "CargoFeature":  "renderer-skia-software",
+        "Status":  "BUILT",
+        "ExitCode":  0,
+        "BuildSeconds":  41.24,
+        "TargetDirectory":  "D:\\adaptive-desktop-batch-01-shared-target",
+        "Executable":  "F:\\Vibe\\adaptive-desktop\\artifacts\\batch-01\\renderer-binaries\\skia-software\\adaptive-desktop-batch-01-poc.exe",
+        "Sha256":  "ee1f3b28a81bc6c731b44300bf42edf1b8fc1f49be81d44015091b6fe50f3b91",
+        "Length":  13763072,
+        "FreeGBBefore":  49.12,
+        "Detail":  "Copied and SHA-256 verified."
+    },
+    {
+        "Renderer":  "skia-gpu",
+        "CargoFeature":  "renderer-skia",
+        "Status":  "BUILT",
+        "ExitCode":  0,
+        "BuildSeconds":  48.28,
+        "TargetDirectory":  "D:\\adaptive-desktop-batch-01-shared-target",
+        "Executable":  "F:\\Vibe\\adaptive-desktop\\artifacts\\batch-01\\renderer-binaries\\skia-gpu\\adaptive-desktop-batch-01-poc.exe",
+        "Sha256":  "86115ca8db09e3461339d9e0d5fbced00c155c5ad2fb942c526e3c5ba54edca2",
+        "Length":  19244032,
+        "FreeGBBefore":  48.49,
+        "Detail":  "Copied and SHA-256 verified."
+    },
+    {
+        "Renderer":  "femtovg",
+        "CargoFeature":  "renderer-femtovg",
+        "Status":  "BUILT",
+        "ExitCode":  0,
+        "BuildSeconds":  5.85,
+        "TargetDirectory":  "D:\\adaptive-desktop-batch-01-shared-target",
+        "Executable":  "F:\\Vibe\\adaptive-desktop\\artifacts\\batch-01\\renderer-binaries\\femtovg\\adaptive-desktop-batch-01-poc.exe",
+        "Sha256":  "ce8cf3885d62fe8051f8984458f1b737b167cecfe6c0ef704b66f0bdd9a71c6e",
+        "Length":  10093056,
+        "FreeGBBefore":  48.07,
+        "Detail":  "Copied and SHA-256 verified."
+    }
+]

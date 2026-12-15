@@ -1,0 +1,26 @@
+export component OrbVisual inherits Rectangle {
+    in-out property <string> status-text: "Personalize";
+    background: area.has-hover ? #46536bdd : #252b37dd;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: #6b728099;
+
+    Text {
+        text: "⚙";
+        color: #f3f4f6;
+        font-size: 24px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        clicked => { root.status-text = "Orb clicked"; }
+    }
+}
+
+export component OrbWindow inherits Window {
+    title: "POC Control Orb";
+    width: 64px;
+    height: 64px;
+    background: #00000000;
+    OrbVisual { x: 12px; y: 12px; width: 40px; height: 40px; }
+}

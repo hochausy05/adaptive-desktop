@@ -58,3 +58,31 @@ If a Must requirement is infeasible, present evidence and request PO
 approval for a fallback. Never bypass OS security or anti-cheat. New
 architecture decisions require status, date, alternatives, rationale,
 consequences, verification and approval.
+
+## Provisional findings — POC-01A (2026-12-15; not accepted)
+
+- This section is a provisional technical finding only. The earlier
+  Software smoke evidence and failed F: matrix record are preserved. A
+  subsequent disk audit selected a shared D: target; all four Release
+  renderer builds then passed, their copied executables passed SHA-256
+  checks, and all four renderer configurations compiled again after the
+  latest source fixes. See `docs/POC-01A-REPORT.md` and
+  `poc/batch-01/renderer-matrix-results.json`.
+- 24 short grouped runtime starts (4 renderers × idle/Dock-hover/all ×
+  size/transform) reported the explicitly requested renderer initialized
+  without fallback and produced PNG/JSON artifacts. They were five-second
+  screening runs; process exit codes were unavailable, and they do not
+  constitute visual acceptance or required benchmarks.
+- Pure logic and CLI/report tests pass (11 tests). Latest fmt, Clippy and
+  default FemtoVG Release build pass. A follow-up source change now
+  reapplies overlay styles after hide/show/resize/move, because earlier
+  sampled HWND styles lost `WS_EX_NOACTIVATE` after those transitions.
+  The reapplication change is compiled but awaits runtime verification.
+- Short resource samples exceeded the 100,000,000-byte private-working-set
+  ceiling for Skia GPU and FemtoVG. Process attribution and CPU sampling
+  need further review; the previous CPU readings are invalid. Do not claim
+  resource compliance.
+- Dock hover quality, input/focus behavior, actual cross-process
+  click-through, separate topology, five-minute scenarios, the 30-minute
+  soak and mandatory manual checks remain open. No production renderer,
+  topology, blur mode or architecture is selected. POC-01B remains locked.

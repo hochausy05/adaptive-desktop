@@ -1,0 +1,68 @@
+export component DockVisual inherits Rectangle {
+    in property <string> display-label: "HD";
+    in property <bool> demo-hover: false;
+    in property <string> animation-mode: "size";
+    in-out property <float> pointer-x: -100.0;
+    in-out property <float> body-opacity: 78.0;
+    background: #00000000;
+
+    Rectangle {
+        x: 8px; y: 24px; width: 624px; height: 68px;
+        background: #202832cc;
+        opacity: root.body-opacity / 100.0;
+        border-radius: 22px; border-width: 1px; border-color: #8992a088;
+    }
+
+    input := TouchArea {
+        x: 0px; y: 0px; width: 640px; height: 120px;
+        moved => { root.pointer-x = self.mouse-x / 1px; }
+    }
+
+    for icon[index] in 8: Rectangle {
+        property <float> distance: abs(root.pointer-x - (44.0 + index * 74.0));
+        property <float> t: min(1.0, distance / 148.0);
+        property <float> eased: t * t * (3.0 - 2.0 * t);
+        property <float> magnification: !(root.demo-hover || input.has-hover) ? 1.0 : 1.0 + 0.45 * (1.0 - eased);
+        x: 24px + index * 74px + (root.animation-mode == "size" ? 20px * (1.0 - magnification) : 0px) + (root.pointer-x < (44.0 + index * 74.0) ? -12px * (magnification - 1.0) : 12px * (magnification - 1.0));
+        y: root.animation-mode == "size" ? 78px - 40px * magnification : 29px;
+        width: root.animation-mode == "size" ? 40px * magnification : 40px;
+        height: root.animation-mode == "size" ? 40px * magnification : 40px;
+        transform-scale-x: root.animation-mode == "transform" ? magnification * 100% : 100%;
+        transform-scale-y: root.animation-mode == "transform" ? magnification * 100% : 100%;
+        background: index == 0 || index == 3 || index == 6 ? #51647a : index == 1 || index == 4 || index == 7 ? #526b5d : #705c78;
+        border-radius: 10px;
+        animate x { duration: 140ms; easing: ease-in-out; }
+        animate y { duration: 140ms; easing: ease-in-out; }
+        animate width { duration: 140ms; easing: ease-in-out; }
+        animate height { duration: 140ms; easing: ease-in-out; }
+
+        Text {
+            text: "●"; color: #ffffff; font-size: 18px;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+
+    Rectangle {
+        x: (root.demo-hover || input.has-hover) ? min(546px, max(0px, root.pointer-x * 1px - 47px)) : -500px;
+        y: 2px; width: 94px; height: 20px;
+        background: #090b0fdd; border-radius: 8px;
+        Text { text: "App preview"; color: white; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+        visible: root.demo-hover || input.has-hover;
+    }
+
+    Text {
+        x: 0px; y: 98px; width: 640px; height: 18px;
+        text: "Thứ Hai · Kết nối tai nghe · Pin 80% · " + root.display-label;
+        color: #e5e7eb; font-size: 11px; horizontal-alignment: center; vertical-alignment: center;
+    }
+}
+
+export component DockWindow inherits Window {
+    in property <string> display-label: "HD";
+    in-out property <float> pointer-x: -100.0;
+    in property <bool> demo-hover: false;
+    in property <string> animation-mode: "size";
+    in-out property <float> body-opacity: 78.0;
+    title: "POC Dock"; width: 640px; height: 120px; background: #00000000;
+    DockVisual { x: 0px; y: 0px; width: 640px; height: 120px; display-label: root.display-label; pointer-x: root.pointer-x; demo-hover: root.demo-hover; animation-mode: root.animation-mode; body-opacity: root.body-opacity; }
+}

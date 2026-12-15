@@ -1,0 +1,45 @@
+export component SettingsWindow inherits Window {
+    in-out property <int> dock-opacity: 78;
+    in-out property <int> island-opacity: 90;
+    callback close-requested();
+    title: "POC Personalization Hub";
+    width: 560px;
+    height: 360px;
+    background: #101216;
+
+    Rectangle {
+        x: 20px; y: 20px; width: 520px; height: 320px;
+        background: #1c2028; border-radius: 18px;
+        Text { x: 20px; y: 18px; text: "Settings · Preview"; color: #f8fafc; font-size: 20px; }
+        Text { x: 20px; y: 66px; text: "Dock preview opacity"; color: #e5e7eb; font-size: 14px; }
+        Rectangle {
+            x: 20px; y: 94px; width: 300px; height: 42px;
+            background: #334155; border-radius: 12px;
+            Text { text: "Dock: " + root.dock-opacity + "% (click to change)"; color: white; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { root.dock-opacity = root.dock-opacity == 78 ? 55 : 78; } }
+        }
+        Rectangle {
+            x: 20px; y: 152px; width: 300px; height: 42px;
+            background: #334155; border-radius: 12px;
+            Text { text: "Island: " + root.island-opacity + "% (click to change)"; color: white; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { root.island-opacity = root.island-opacity == 90 ? 65 : 90; } }
+        }
+        Rectangle {
+            x: 350px; y: 86px; width: 150px; height: 48px;
+            background: #202832dd; border-radius: 20px; opacity: root.dock-opacity / 100;
+            Text { text: "Dock preview"; color: white; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        Rectangle {
+            x: 350px; y: 150px; width: 150px; height: 48px;
+            background: #535967; border-radius: 20px; opacity: root.island-opacity / 100;
+            Text { text: "Island preview"; color: white; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        Rectangle {
+            x: 20px; y: 230px; width: 160px; height: 42px;
+            background: #46536b; border-radius: 12px;
+            Text { text: "Close settings"; color: white; horizontal-alignment: center; vertical-alignment: center; }
+            TouchArea { clicked => { root.close-requested(); } }
+        }
+        Text { x: 200px; y: 240px; text: "Preview is temporary; close to discard."; color: #aab1bd; font-size: 13px; }
+    }
+}
